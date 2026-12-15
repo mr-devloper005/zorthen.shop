@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BookOpen, Check, Clock3, Eye, Heart, MessageCircle, Users } from 'lucide-react'
+import { BookOpen, Check, Eye, Heart, MessageCircle, Users } from 'lucide-react'
 import type { SitePost } from '@/lib/site-connector'
 import { type HomeTimeSection, getPostTaskKey } from '@/lib/task-data'
 import type { TaskKey } from '@/lib/site-config'
@@ -64,20 +64,6 @@ function dedupePosts(posts: SitePost[]) {
     out.push(post)
   }
   return out
-}
-
-function formatTimeAgo(dateStr?: string | null) {
-  if (!dateStr) return '2 months ago'
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-  if (days < 1) return 'today'
-  if (days === 1) return '1 day ago'
-  if (days < 30) return `${days} days ago`
-  const months = Math.floor(days / 30)
-  if (months === 1) return '1 month ago'
-  if (months < 12) return `${months} months ago`
-  const years = Math.floor(months / 12)
-  return years === 1 ? '1 year ago' : `${years} years ago`
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -296,9 +282,6 @@ export function EditableMagazineSplit({ primaryTask, primaryRoute, posts, timeSe
                   <AuthorAvatar name={featured.authorName || 'A'} size="sm" />
                   <span className="font-medium text-white/80">{featured.authorName || 'Author'}</span>
                   <span>·</span>
-                  <Clock3 className="h-3.5 w-3.5" />
-                  <span>{formatTimeAgo(featured.publishedAt ?? featured.createdAt)}</span>
-                  <span>·</span>
                   <span>{readTime(featured)} min read</span>
                 </div>
                 <Link href={postHref(primaryTask, featured, primaryRoute)}>
@@ -399,8 +382,6 @@ function VerifiedCard({ post, href }: { post: SitePost; href: string }) {
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <AuthorAvatar name={post.authorName || 'A'} size="sm" />
             <span className="font-medium">{post.authorName || 'Author'}</span>
-            <span>·</span>
-            <span className="text-xs">{formatTimeAgo(post.publishedAt ?? post.createdAt)}</span>
           </div>
           <div className="flex items-center gap-2 text-xs text-gray-400">
             <span className="flex items-center gap-0.5"><Heart className="h-3.5 w-3.5" />0</span>
@@ -428,8 +409,6 @@ function LatestPostItem({ post, href }: { post: SitePost; href: string }) {
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <AuthorAvatar name={post.authorName || 'A'} size="sm" />
           <span className="text-sm font-medium text-gray-700">{post.authorName || 'Author'}</span>
-          <span className="text-gray-400">·</span>
-          <span className="text-sm text-gray-400">{formatTimeAgo(post.publishedAt ?? post.createdAt)}</span>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-400">
           {cat && (
