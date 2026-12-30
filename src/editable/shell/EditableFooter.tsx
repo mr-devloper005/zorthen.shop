@@ -1,97 +1,68 @@
-'use client'
-
 import Link from 'next/link'
+import { Building2, FileText, Mail, Search } from 'lucide-react'
 import { SITE_CONFIG } from '@/lib/site-config'
-import { useEditableLocalAuthSession } from '@/editable/components/EditableLocalAuthForms'
+import { globalContent } from '@/editable/content/global.content'
+import { taskNavLabel } from '@/editable/content/task-pages.content'
+import { EditableLogoMark } from '@/editable/components/EditableLogoMark'
+import { EditableSubscribeForm } from '@/editable/components/EditableSubscribeForm'
 
-const LOGO_IMG = <img src="/favicon.png?v=20260413" alt={SITE_CONFIG.name} className="h-8 w-8 shrink-0 object-contain" />
+const enabledTasks = SITE_CONFIG.tasks.filter((task) => task.enabled)
 
-function TwitterX() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.253 5.622 5.911-5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-    </svg>
-  )
-}
-
-function FacebookIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">
-      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-    </svg>
-  )
-}
-
-function LinkedInIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">
-      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-    </svg>
-  )
-}
+const quickLinks = [
+  { label: 'Send us a message', href: '/contact', icon: Mail },
+  { label: 'Search the site', href: '/search', icon: Search },
+  ...enabledTasks.map((task) => ({ label: taskNavLabel[task.key], href: task.route, icon: task.key === 'listing' ? Building2 : FileText })),
+]
 
 export function EditableFooter() {
-  const year = new Date().getFullYear()
-  const { session, logout } = useEditableLocalAuthSession()
-
-  const footerLinks = [
-    { label: 'Home', href: '/' },
-    { label: 'Submit', href: '/create' },
-    { label: 'FAQ', href: '/contact' },
-    { label: 'Privacy Policy', href: '/about' },
-    { label: 'Terms', href: '/about' },
-    { label: 'Contact', href: '/contact' },
-  ]
-
   return (
-    <footer className="border-t border-gray-200 bg-white">
-      <div className="mx-auto max-w-[1280px] px-4 py-8">
-        <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 shrink-0">
-            {LOGO_IMG}
-            <span className="text-xl font-bold text-gray-900">{SITE_CONFIG.name}</span>
-          </Link>
-
-          {/* Nav links */}
-          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            {footerLinks.map((link) => (
-              <Link
-                key={link.href + link.label}
-                href={link.href}
-                className="text-sm text-gray-600 transition hover:text-gray-900"
-              >
-                {link.label}
-              </Link>
-            ))}
-            {session && (
-              <button
-                type="button"
-                onClick={logout}
-                className="text-sm text-gray-600 transition hover:text-gray-900"
-              >
-                Logout
-              </button>
-            )}
-          </nav>
-
-          {/* Social icons */}
-          <div className="flex items-center gap-3 text-gray-500 shrink-0">
-            <a href="#" aria-label="X (Twitter)" className="transition hover:text-gray-900">
-              <TwitterX />
-            </a>
-            <a href="#" aria-label="Facebook" className="transition hover:text-gray-900">
-              <FacebookIcon />
-            </a>
-            <a href="#" aria-label="LinkedIn" className="transition hover:text-gray-900">
-              <LinkedInIcon />
-            </a>
+    <footer className="zt-dark overflow-hidden bg-[var(--slot4-dark-bg)] text-[var(--slot4-dark-text)]">
+      <section id="subscribe" aria-labelledby="subscribe-title" className="relative mx-auto grid max-w-[var(--editable-container)] scroll-mt-6 gap-10 pt-16 sm:pt-24 lg:grid-cols-[minmax(0,35%)_minmax(0,1fr)] lg:gap-12">
+        <div aria-hidden className="relative mr-12 h-56 sm:h-80 lg:mr-0">
+          <div className="absolute inset-y-0 left-0 right-0 translate-x-10 translate-y-10 rounded-r-[2.5rem] bg-[#48423a] lg:right-10" />
+          <div className="absolute inset-y-0 left-0 right-0 translate-x-5 translate-y-5 rounded-r-[2.5rem] bg-[#5c554c] lg:right-10" />
+          <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-center overflow-hidden rounded-r-[2.5rem] bg-[var(--slot4-warm)] lg:right-10">
+            <EditableLogoMark className="w-[58%] max-w-64" />
           </div>
         </div>
-      </div>
+        <div className="px-[clamp(1.25rem,5.2vw,4.75rem)] pt-10 lg:pl-0 lg:pt-8">
+          <div className="flex flex-col justify-between gap-5 xl:flex-row xl:gap-12">
+            <h2 id="subscribe-title" className="text-[clamp(2.5rem,4.6vw,4.1rem)] font-bold leading-[0.98]">Subscribe to<br />the newsletter</h2>
+            <p className="max-w-60 text-lg leading-snug text-[#c9c4ba]">{globalContent.footer.subscribeNote}</p>
+          </div>
+          <div className="mt-9 max-w-xl"><EditableSubscribeForm variant="footer" /></div>
+        </div>
+      </section>
 
-      <div className="border-t border-gray-100 bg-gray-50 px-4 py-3 text-center text-sm text-gray-500">
-        © 2009–{year} {SITE_CONFIG.name}. All rights reserved.
+      <div className="zt-wrap pb-10 pt-24">
+        <div className="flex flex-col gap-12 md:flex-row md:justify-between">
+          <div className="min-w-0">
+            <nav aria-label="Footer sections" className="flex flex-wrap gap-x-8 gap-y-3 text-base">
+              {enabledTasks.map((task) => <Link key={task.key} href={task.route} className="hover:underline hover:underline-offset-4">{taskNavLabel[task.key]}</Link>)}
+              <Link href="/create" className="hover:underline hover:underline-offset-4">Submit content</Link>
+            </nav>
+            <Link href="/" aria-label={`${SITE_CONFIG.name} home`} className="mt-12 flex items-center gap-5 sm:gap-7">
+              <EditableLogoMark tone="mono" className="h-16 w-auto shrink-0 sm:h-28" />
+              <span className="text-[clamp(2.4rem,6vw,5rem)] font-bold uppercase leading-none tracking-[-0.01em] text-[#c9c6bf]">{SITE_CONFIG.name}</span>
+            </Link>
+          </div>
+          <div className="shrink-0">
+            <p className="text-base">Contact</p>
+            <div className="mt-4 flex gap-3">
+              {quickLinks.map((item) => (
+                <Link key={item.href} href={item.href} aria-label={item.label} title={item.label} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#575147] transition hover:bg-[#fbb216] hover:text-[#2b1007]"><item.icon className="h-[18px] w-[18px]" /></Link>
+              ))}
+            </div>
+            <div className="mt-9 flex gap-14">
+              {globalContent.footer.columns.map((column) => (
+                <nav key={column.title} aria-label={column.title} className="flex flex-col gap-3 text-base">
+                  {column.links.map((link) => <Link key={link.href} href={link.href} className="text-[#d5d1c8] hover:text-white hover:underline hover:underline-offset-4">{link.label}</Link>)}
+                </nav>
+              ))}
+            </div>
+          </div>
+        </div>
+        <p className="mt-14 text-sm text-[#aaa59b]">© {new Date().getFullYear()} {SITE_CONFIG.name}. All rights reserved.</p>
       </div>
     </footer>
   )

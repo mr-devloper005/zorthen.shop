@@ -1,94 +1,63 @@
 'use client'
 
-import { FormEvent, useMemo, useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { ArrowRight, CheckCircle2, Lock, Send } from 'lucide-react'
-import { SITE_CONFIG, type TaskKey } from '@/lib/site-config'
+import { ArrowUpRight, Loader2 } from 'lucide-react'
+import { CATEGORY_OPTIONS } from '@/lib/categories'
+import { SITE_CONFIG } from '@/lib/site-config'
 import { EditableSiteShell } from '@/editable/shell/EditableSiteShell'
 import { useEditableLocalAuthSession } from '@/editable/components/EditableLocalAuthForms'
+import { fieldInput, fieldLabel, notice, submitButton } from '@/editable/components/form-styles'
 import { pagesContent } from '@/editable/content/pages.content'
+import { PageHero } from '@/editable/sections/PageHero'
 
-type DraftPost = {
-  id: string
-  task: TaskKey
-  title: string
-  category: string
-  summary: string
-  url: string
-  image: string
-  body: string
-  createdAt: string
-}
-
-const STORE_KEY = 'slot4:created-posts'
-
-const fieldClass = 'rounded-2xl border border-[var(--editable-border)] bg-white px-4 py-3 text-sm font-bold text-[var(--editable-page-text,#2f1d16)] outline-none transition placeholder:text-current/35 focus:border-current'
-
-const saveDraft = (draft: DraftPost) => {
-  try {
-    const existing = JSON.parse(window.localStorage.getItem(STORE_KEY) || '[]')
-    const list = Array.isArray(existing) ? existing : []
-    window.localStorage.setItem(STORE_KEY, JSON.stringify([draft, ...list].slice(0, 50)))
-  } catch {
-    window.localStorage.setItem(STORE_KEY, JSON.stringify([draft]))
-  }
-}
+const copy = pagesContent.create
+const enabledTasks = SITE_CONFIG.tasks.filter((task) => task.enabled)
 
 export default function CreatePage() {
   const { session } = useEditableLocalAuthSession()
-  const enabledTasks = useMemo(() => SITE_CONFIG.tasks.filter((task) => task.enabled), [])
-  const [task] = useState<TaskKey>((enabledTasks[0]?.key || 'article') as TaskKey)
-  const [title, setTitle] = useState('')
-  const [category, setCategory] = useState('')
-  const [summary, setSummary] = useState('')
-  const [url, setUrl] = useState('')
-  const [image, setImage] = useState('')
-  const [body, setBody] = useState('')
-  const [created, setCreated] = useState<DraftPost | null>(null)
+  const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const [message, setMessage] = useState('')
 
-  const activeTask = enabledTasks.find((item) => item.key === task) || enabledTasks[0]
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  // The public API has no publishing endpoint, so a submission is delivered to
+  // the team through the same contact endpoint the rest of the site uses.
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const draft: DraftPost = {
-      id: `draft-${Date.now()}`,
-      task,
-      title: title.trim(),
-      category: category.trim() || 'uncategorized',
-      summary: summary.trim(),
-      url: url.trim(),
-      image: image.trim(),
-      body: body.trim(),
-      createdAt: new Date().toISOString(),
+    if (!session) return
+    const form = event.currentTarget
+    const data = Object.fromEntries(Array.from(new FormData(form), ([key, value]) => [key, String(value).trim()]))
+    const lines = [
+      ['Type', data.type], ['Title', data.title], ['Category', data.category], ['Link', data.url],
+      ['Image', data.image], ['Summary', data.summary], ['Details', data.body],
+    ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`)
+    setStatus('sending')
+    setMessage('')
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: session.name, email: session.email, subject: `Content submission: ${data.title}`, message: lines.join('\n') }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result?.message)
+      setStatus('done')
+      setMessage(copy.successTitle)
+      form.reset()
+    } catch (error) {
+      setStatus('error')
+      setMessage((error instanceof Error && error.message) || 'Your submission did not go through. Please try again.')
     }
-    saveDraft(draft)
-    setCreated(draft)
-    setTitle('')
-    setCategory('')
-    setSummary('')
-    setUrl('')
-    setImage('')
-    setBody('')
   }
 
   if (!session) {
     return (
       <EditableSiteShell>
-        <main className="min-h-screen bg-[var(--editable-page-bg,#fff7ee)] px-4 py-16 text-[var(--editable-page-text,#2f1d16)] sm:px-6 lg:px-8">
-          <section className="mx-auto grid max-w-5xl gap-8 rounded-[2.8rem] border border-[var(--editable-border)] bg-white/75 p-7 shadow-[0_30px_90px_rgba(15,23,42,0.08)] md:grid-cols-[0.9fr_1.1fr] md:p-10">
-            <div className="flex h-full min-h-72 items-center justify-center rounded-[2rem] bg-[var(--editable-page-text,#2f1d16)] text-[var(--editable-page-bg,#fff7ee)]">
-              <Lock className="h-20 w-20 opacity-80" />
-            </div>
-            <div className="self-center">
-              <p className="text-xs font-black uppercase tracking-[0.28em] opacity-55">{pagesContent.create.locked.badge}</p>
-              <h1 className="mt-5 text-5xl font-black leading-[0.92] tracking-[-0.08em] sm:text-7xl">{pagesContent.create.locked.title}</h1>
-              <p className="mt-6 max-w-xl text-base font-semibold leading-8 opacity-70">{pagesContent.create.locked.description}</p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/login" className="inline-flex items-center gap-2 rounded-full bg-[var(--editable-page-text,#2f1d16)] px-6 py-3 text-sm font-black text-[var(--editable-page-bg,#fff7ee)]">Login <ArrowRight className="h-4 w-4" /></Link>
-                <Link href="/signup" className="inline-flex items-center gap-2 rounded-full border border-[var(--editable-border)] bg-white px-6 py-3 text-sm font-black">Sign up</Link>
-              </div>
-            </div>
-          </section>
+        <main className="pb-24 sm:pb-32">
+          <PageHero title={copy.locked.title} description={copy.locked.description} />
+          <div className="zt-wrap flex flex-wrap items-center gap-8 pt-14">
+            <Link href="/login" className={submitButton}>Log in <ArrowUpRight className="h-4 w-4" /></Link>
+            <Link href="/signup" className="zt-rule-link min-w-44 text-lg">Create an account <ArrowUpRight className="h-4 w-4" /></Link>
+          </div>
         </main>
       </EditableSiteShell>
     )
@@ -96,47 +65,28 @@ export default function CreatePage() {
 
   return (
     <EditableSiteShell>
-      <main className="min-h-screen bg-[var(--editable-page-bg,#fff7ee)] text-[var(--editable-page-text,#2f1d16)]">
-        <section className="mx-auto max-w-[var(--editable-container)] px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
-          <div className="grid gap-8 rounded-[2.8rem] border border-[var(--editable-border)] bg-white/75 p-6 shadow-[0_30px_90px_rgba(15,23,42,0.08)] backdrop-blur lg:grid-cols-[0.85fr_1.15fr] lg:p-10">
-            <aside>
-              <p className="text-xs font-black uppercase tracking-[0.28em] opacity-55">{pagesContent.create.hero.badge}</p>
-              <h1 className="mt-5 text-5xl font-black leading-[0.92] tracking-[-0.08em] sm:text-7xl">{pagesContent.create.hero.title}</h1>
-              <p className="mt-6 max-w-xl text-base font-semibold leading-8 opacity-70">{pagesContent.create.hero.description}</p>
-            </aside>
-
-            <form onSubmit={submit} className="rounded-[2.2rem] border border-[var(--editable-border)] bg-[var(--editable-page-bg,#fff7ee)] p-5 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.22em] opacity-50">Create {activeTask?.label || 'post'}</p>
-                  <h2 className="mt-1 text-3xl font-black tracking-[-0.06em]">{pagesContent.create.formTitle}</h2>
-                </div>
-                <span className="rounded-full bg-white px-4 py-2 text-xs font-black uppercase tracking-[0.16em]">{session.name}</span>
-              </div>
-
-              <div className="mt-6 grid gap-4">
-                <input className={fieldClass} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Post title" required />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <input className={fieldClass} value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Category" />
-                  <input className={fieldClass} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="Website or source URL" />
-                </div>
-                <input className={fieldClass} value={image} onChange={(event) => setImage(event.target.value)} placeholder="Featured image URL" />
-                <textarea className={`${fieldClass} min-h-24`} value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="Short summary" required />
-                <textarea className={`${fieldClass} min-h-48`} value={body} onChange={(event) => setBody(event.target.value)} placeholder="Main content, details, notes, or description" required />
-              </div>
-
-              {created ? (
-                <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
-                  <p className="flex items-center gap-2 text-sm font-black"><CheckCircle2 className="h-5 w-5" /> {pagesContent.create.successTitle}</p>
-                  <p className="mt-1 text-sm font-semibold opacity-80">{created.title}</p>
-                </div>
-              ) : null}
-
-              <button type="submit" className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--editable-page-text,#2f1d16)] px-6 text-sm font-black uppercase tracking-[0.18em] text-[var(--editable-page-bg,#fff7ee)] transition hover:-translate-y-0.5">
-                <Send className="h-4 w-4" /> {pagesContent.create.submitLabel}
-              </button>
-            </form>
+      <main className="pb-24 sm:pb-32">
+        <PageHero title={copy.hero.title} description={copy.hero.description} />
+        <section className="zt-wrap grid gap-8 pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-14">
+          <div>
+            <h2 className="text-[clamp(1.8rem,3.4vw,2.8rem)] font-bold leading-none">{copy.formTitle}</h2>
+            <p className="mt-4 break-words text-lg text-[var(--slot4-muted-text)]">Sending as {session.name}, {session.email}</p>
           </div>
+          <form onSubmit={submit} className="grid gap-7">
+            <div className="grid gap-7 sm:grid-cols-2">
+              <label className={fieldLabel}>Type<select name="type" className={fieldInput}>{enabledTasks.map((task) => <option key={task.key}>{task.label}</option>)}</select></label>
+              <label className={fieldLabel}>Category<select name="category" className={fieldInput}>{CATEGORY_OPTIONS.map((item) => <option key={item.slug}>{item.name}</option>)}</select></label>
+            </div>
+            <label className={fieldLabel}>Title<input name="title" required maxLength={160} className={fieldInput} /></label>
+            <div className="grid gap-7 sm:grid-cols-2">
+              <label className={fieldLabel}>Website or PDF link<input name="url" type="url" placeholder="https://" className={fieldInput} /></label>
+              <label className={fieldLabel}>Image link (optional)<input name="image" type="url" placeholder="https://" className={fieldInput} /></label>
+            </div>
+            <label className={fieldLabel}>Short summary<textarea name="summary" required rows={2} className={`${fieldInput} resize-y`} /></label>
+            <label className={fieldLabel}>Details<textarea name="body" required rows={6} className={`${fieldInput} resize-y`} /></label>
+            <div role="status">{message ? <p className={notice(status === 'done')}>{message}</p> : null}</div>
+            <button type="submit" disabled={status === 'sending'} className={`${submitButton} justify-self-start`}>{copy.submitLabel} {status === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpRight className="h-4 w-4" />}</button>
+          </form>
         </section>
       </main>
     </EditableSiteShell>

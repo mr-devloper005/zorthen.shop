@@ -1,1 +1,1 @@
-export { default } from '@/editable/pages/AboutPage'
+export { default, generateMetadata } from '@/editable/pages/AboutPage'
