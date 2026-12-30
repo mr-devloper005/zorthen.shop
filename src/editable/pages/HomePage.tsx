@@ -1,17 +1,17 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import { ArrowUpRight } from 'lucide-react'
 import { SchemaJsonLd } from '@/components/seo/schema-jsonld'
-import { SITE_CONFIG, type TaskKey } from '@/lib/site-config'
+import { SITE_CONFIG } from '@/lib/site-config'
 import { buildPageMetadata } from '@/lib/seo'
-import { fetchHomeTaskFeed, fetchHomeTimeSections, type HomeTimeSection } from '@/lib/task-data'
+import { fetchPaginatedTaskPosts } from '@/lib/task-data'
 import { pagesContent } from '@/editable/content/pages.content'
-import type { SitePost } from '@/lib/site-connector'
-import {
-  EditableHomeHero,
-  EditableMagazineSplit,
-  EditableTimeCollections,
-} from '@/editable/sections/HomeSections'
+import { taskNavLabel, taskPageIntro } from '@/editable/content/task-pages.content'
+import { getPostGallery } from '@/editable/cards/post-fields'
+import { EditableHomeHero, EditableTimeCollections, type HomeCollection, type HomeEntry } from '@/editable/sections/HomeSections'
 import { EditableSiteShell } from '@/editable/shell/EditableSiteShell'
 import { Ads } from '@/lib/ads'
+
 export const revalidate = 300
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,25 +26,28 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-type TaskFeedItem = { task: (typeof SITE_CONFIG.tasks)[number]; posts: SitePost[] }
-
-function uniquePosts(posts: SitePost[]) {
-  return Array.from(new Map(posts.map((post) => [post.slug || post.id || post.title, post])).values())
-}
+const publishedTime = (entry: HomeEntry) => Date.parse(entry.post.publishedAt || entry.post.createdAt || '') || 0
 
 export default async function HomePage() {
-  const primaryTask = (SITE_CONFIG.tasks.find((task) => task.enabled)?.key || 'article') as TaskKey
-  const primaryRoute = SITE_CONFIG.taskViews[primaryTask] || `/${primaryTask}`
-  const taskFeed: TaskFeedItem[] = await fetchHomeTaskFeed(30, { timeoutMs: 2500 })
-  const primaryPosts = uniquePosts(
-    taskFeed.find(({ task }) => task.key === primaryTask)?.posts || taskFeed.flatMap(({ posts }) => posts)
-  ).slice(0, 30)
-  const timeSections: HomeTimeSection[] = await fetchHomeTimeSections(primaryTask, { limit: 10, timeoutMs: 2500 })
+  const tasks = SITE_CONFIG.tasks.filter((task) => task.enabled)
+  // Documents lead, the directory follows.
+  const ordered = [...tasks].sort((a, b) => Number(a.key === 'listing') - Number(b.key === 'listing'))
+  const collections: HomeCollection[] = await Promise.all(
+    ordered.map(async ({ key }) => {
+      const { posts, pagination } = await fetchPaginatedTaskPosts(key, { limit: 24 })
+      return { task: key, posts, total: pagination.total }
+    }),
+  )
+
+  // The newest post with a picture leads; without pictures, simply the newest.
+  const entries = collections.flatMap(({ task, posts }) => posts.map((post): HomeEntry => ({ task, post }))).sort((a, b) => publishedTime(b) - publishedTime(a))
+  const lead = entries.find((entry) => getPostGallery(entry.post).length) || entries[0] || null
+  const remaining = collections.map((item) => ({ ...item, posts: item.posts.filter((post) => post !== lead?.post) }))
   const baseUrl = SITE_CONFIG.baseUrl.replace(/\/$/, '')
 
   return (
     <EditableSiteShell>
-      <main>
+      <main className="pb-24 sm:pb-32">
         <SchemaJsonLd
           data={{
             '@context': 'https://schema.org',
@@ -58,39 +61,29 @@ export default async function HomePage() {
             },
           }}
         />
-
-        {/* Dark hero with carousel */}
-        <EditableHomeHero
-          primaryTask={primaryTask}
-          primaryRoute={primaryRoute}
-          posts={primaryPosts}
-          timeSections={timeSections}
-        />
-
-        <div className="mx-auto max-w-[1280px] px-4 py-4">
-          <Ads slot="header" showLabel eager className="mx-auto w-full" />
-        </div>
-
-        {/* Editor's Pick + Hot Right Now */}
-        <EditableMagazineSplit
-          primaryTask={primaryTask}
-          primaryRoute={primaryRoute}
-          posts={primaryPosts}
-          timeSections={timeSections}
-        />
-
-        {/* Editor Verified + Writer CTA + Stats + Authors + Latest Posts */}
-        <EditableTimeCollections
-          primaryTask={primaryTask}
-          primaryRoute={primaryRoute}
-          posts={primaryPosts}
-          timeSections={timeSections}
-        />
-
-        <div className="mx-auto max-w-[1280px] px-4 py-4">
-          <Ads slot="sidebar" showLabel eager className="mx-auto w-full" />
-        </div>
+        <EditableHomeHero entry={lead} />
+        <div className="zt-wrap"><Ads slot="header" showLabel eager className="mx-auto mt-12 w-full" /></div>
+        {lead ? <EditableTimeCollections collections={remaining} /> : <EmptyHome tasks={ordered.map((task) => task.key)} />}
+        <div className="zt-wrap"><Ads slot="sidebar" showLabel className="mx-auto mt-16 w-full" /></div>
       </main>
     </EditableSiteShell>
+  )
+}
+
+function EmptyHome({ tasks }: { tasks: Array<(typeof SITE_CONFIG.tasks)[number]['key']> }) {
+  const { title, description } = pagesContent.home.empty
+  return (
+    <section className="zt-wrap pt-20 sm:pt-28">
+      <h2 className="text-[clamp(2rem,4.1vw,3.6rem)] font-bold leading-none">{title}</h2>
+      <p className="mt-5 max-w-xl text-lg leading-normal text-[var(--slot4-muted-text)]">{description}</p>
+      <div className="mt-10 grid gap-5 lg:grid-cols-2">
+        {tasks.map((task) => (
+          <Link key={task} href={SITE_CONFIG.taskViews[task] || `/${task}`} className="group flex min-h-48 flex-col justify-between gap-8 border border-[#a99f97] p-6 transition-colors duration-200 hover:border-[#4b2216] hover:bg-[#4b2216] hover:text-[#fff6e4]">
+            <span className="flex items-start justify-between text-3xl font-semibold tracking-[-0.035em]">{taskNavLabel[task]} <ArrowUpRight className="h-6 w-6" /></span>
+            <span className="text-base text-[var(--slot4-muted-text)] transition-colors group-hover:text-[#e0c9b8]">{taskPageIntro[task]}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   )
 }

@@ -16,7 +16,8 @@ type StoredComment = {
 }
 
 const COMMENTS_PER_PAGE = 8
-const COMMENT_KEY_PREFIX = 'slot4:article-comments:'
+// Must match storageKey() in EditableArticleComments.
+const COMMENT_KEY_PREFIX = 'editable:article-comments:'
 
 const formatDate = (value: string) => {
   try {
@@ -92,7 +93,7 @@ export default function CommentsPage() {
 
   return (
     <EditableSiteShell>
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 xl:pt-80">
         <section className="rounded-[2rem] border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>

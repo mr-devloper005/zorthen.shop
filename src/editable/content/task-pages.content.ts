@@ -1,5 +1,27 @@
 import type { TaskKey } from '@/lib/site-config'
 
+/** Short plural names used in navigation, headings and links. */
+export const taskNavLabel: Record<TaskKey, string> = {
+  article: 'Articles',
+  classified: 'Classifieds',
+  sbm: 'Bookmarks',
+  profile: 'Profiles',
+  pdf: 'Documents',
+  listing: 'Businesses',
+  image: 'Images',
+}
+
+/** One-line description shown beside each section title. */
+export const taskPageIntro: Record<TaskKey, string> = {
+  article: 'Guides, explainers and stories.',
+  classified: 'Current offers and announcements.',
+  sbm: 'Useful links, saved in one place.',
+  profile: 'People and organisations.',
+  pdf: 'Published PDFs you can read here or download.',
+  listing: 'Businesses with their contact details, location and website.',
+  image: 'Image posts and galleries.',
+}
+
 export type TaskPageVoice = {
   eyebrow: string
   headline: string

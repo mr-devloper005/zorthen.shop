@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 
 import { getFactoryState } from '@/design/factory/get-factory-state'
 import { editableRootStyle } from '@/editable/layouts/design-contract'
+import { siteFont } from '@/editable/theme/fonts'
 
 export type EditableBodyProps = {
   dataSiteShell: string
@@ -16,7 +17,7 @@ export function getEditableBodyProps(): EditableBodyProps {
   return {
     dataSiteShell: recipe.homeLayout,
     dataMotionPack: recipe.motionPack,
-    className: `${brandPack.bodyClassName} ${brandPack.fontClassName} ${brandPack.paletteClassName}`,
+    className: `${brandPack.bodyClassName} ${brandPack.fontClassName} ${brandPack.paletteClassName} ${siteFont.variable}`,
     style: editableRootStyle,
   }
 }

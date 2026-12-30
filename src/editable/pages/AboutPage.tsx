@@ -1,29 +1,31 @@
-import { SITE_CONFIG } from '@/lib/site-config'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { ArrowUpRight } from 'lucide-react'
+import { buildPageMetadata } from '@/lib/seo'
 import { pagesContent } from '@/editable/content/pages.content'
+import { PageHero } from '@/editable/sections/PageHero'
 import { EditableSiteShell } from '@/editable/shell/EditableSiteShell'
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({ path: '/about', title: 'About', description: pagesContent.about.description })
+}
 
 export default function AboutPage() {
   return (
     <EditableSiteShell>
-      <main className="px-4 py-14 sm:px-6 lg:px-8">
-        <section className="mx-auto grid max-w-[var(--editable-container)] gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-          <article className="rounded-sm border border-[var(--editable-border)] bg-[var(--slot4-surface-bg)] p-8 lg:p-12">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--slot4-accent)]">{pagesContent.about.badge}</p>
-            <h1 className="editable-display mt-5 text-5xl font-semibold tracking-[-0.02em]">About {SITE_CONFIG.name}</h1>
-            <p className="mt-5 max-w-2xl text-base leading-8 text-[var(--slot4-muted-text)]">{pagesContent.about.description}</p>
-            <div className="mt-8 space-y-4 text-sm leading-8 text-[var(--slot4-muted-text)]">
-              {pagesContent.about.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-            </div>
-          </article>
-          <aside className="space-y-4">
-            {pagesContent.about.values.map((value) => (
-              <div key={value.title} className="rounded-sm border border-[var(--editable-border)] bg-[var(--slot4-panel-bg)] p-6">
-                <h2 className="editable-display text-xl font-semibold">{value.title}</h2>
-                <p className="mt-3 text-sm leading-7 text-[var(--slot4-muted-text)]">{value.description}</p>
+      <main className="pb-24 sm:pb-32">
+        <PageHero title={pagesContent.about.title} description={pagesContent.about.description} />
+        <div className="zt-wrap pt-6 sm:pt-10">
+          {pagesContent.about.sections.map((section) => (
+            <section key={section.title} className="grid gap-5 border-b border-[var(--editable-border)] py-12 last:border-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
+              <h2 className="text-[clamp(2rem,4.1vw,3.6rem)] font-bold leading-none">{section.title}</h2>
+              <div>
+                <p className="max-w-xl text-xl leading-normal">{section.description}</p>
+                <Link href={section.link.href} className="zt-rule-link mt-7 min-w-52 text-lg">{section.link.label} <ArrowUpRight className="h-4 w-4" /></Link>
               </div>
-            ))}
-          </aside>
-        </section>
+            </section>
+          ))}
+        </div>
       </main>
     </EditableSiteShell>
   )
